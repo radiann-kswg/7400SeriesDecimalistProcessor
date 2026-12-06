@@ -2,7 +2,30 @@
 
 CPU 仕様（命令・データパス）の拡張より先に、上流 `structure/`（BiQuinaryDecimalistStructure）の論理ブロックを固める。段 0 が済むまで `docs/ARCHITECTURE.md` の命令セットは v0.1 のまま据え置く。
 
-0. 上流の土壌固め。`structure/docs/ELECTRICAL.md` の十進桁スライス・表示・2+5線検査について、採用型番の一次資料・pinspec・しきい値・負荷・タイミングを照合し、レジスタの型番（リセット値の扱い）と制御信号の禁止組合せを決める。式の変更は上流で行い、`node structure/model/verify.mjs` を通してからサブモジュールの参照先を進める。
+0. 上流の土壌固め。`structure/docs/ELECTRICAL.md` の十進桁スライス・表示・2+5線検査について、採用型番の一次資料・pinspec・しきい値・負荷・タイミングを照合する。式の変更は上流で行い、`node structure/model/verify.mjs` を通してからサブモジュールの参照先を進める。済んだもの: レジスタは 74HC173、制御線は禁止の組み合わせが無い形（`MIR`・`INV`・`CE`・`K`）、pinspec と桁スライスのカード（下記）。残り: リセット信号の回路、74HC173 の実型番（CD74HC173E）の資料照合、しきい値・負荷・タイミング。
 1. 独立・低圧の一桁表示と共通クロックで4→5・9→0を確認。
 2. 二桁加算、無効符号、RUN/STEPを低圧で確認。段 0 の照合が済んだブロックから KiCad/ERC へ。
 3. IN-12は既存74141系を残す案を先に比較。別ドライバ・ソケット換装・高圧配線は未承認で未検証。
+
+## カードと回路図
+
+`hw/cards/<card>/card.json` がピン単位の結線の正本。`python scripts/gen_card.py <card> --svg --erc` で配線表（`WIRING.md`）と KiCad 回路図（`<card>.kicad_sch`、`svg/`）を生成し、`kicad-cli` の ERC を通す。生成物は手で編集しない。`scripts/gen_card.py` は 7400SeriesProcessor の同名スクリプトの写しで（IC が 9 個以上のカードは用紙を A2 にする変更だけ足した）、書式と検査の説明はそちらの `hw/README.md` にある。
+
+`node sim/verify.mjs` は、`card.json` の結線どおりに IC の動作モデルをつないで評価し（`sim/card.mjs`）、上流のゲート単位モデルと全入力で照合する。カードを足すときは、使う型番の動作モデルを `sim/card.mjs` に足して照合を書く。
+
+| カード | 内容 | 状態 |
+|---|---|---|
+| [`digit`](cards/digit/WIRING.md) | 十進桁スライス一桁ぶん（74HC283 ×2、74HC86 ×2、74HC08 ×2、74HC32 ×2、74HC02 ×1）。桁の数だけ並べる | draft。ERC 違反 0 件、モデルと 8192 通りで一致。コネクタは暫定 |
+
+レジスタ（74HC173）、表示（74HC138・74HC139）、2+5線の検査（74HC148・74HC138・74HC688）、`BAD` のまとめ、リセット信号のカードは未作成。
+
+## ピン情報（pinspec）
+
+一次資料を目視で照合したピン情報。書式は Collection の pinspec と同じ。探す順は `hw/pinspec/` → `collection/pcb-demo/_carrier/pinspec/`。
+
+| 置き場所 | 型番 |
+|---|---|
+| `hw/pinspec/`（Collection に無い型番） | 74x02・74x32・74x86・74x148・74x173・74x283・74x688 |
+| `collection/pcb-demo/_carrier/pinspec/` | 74x08・74x138・74x139 ほか |
+
+74x173 は東芝 TC74HC173AP/AF の資料で照合した。購入候補の TI CD74HC173E の資料は未収集で、採用前に照合し直す。
