@@ -9,7 +9,7 @@ CPU 仕様（命令・データパス）の拡張より先に、上流 `structur
 
 ## カードと回路図
 
-`hw/cards/<card>/card.json` がピン単位の結線の正本。`python scripts/gen_card.py <card> --svg --erc` で配線表（`WIRING.md`）と KiCad 回路図（`<card>.kicad_sch`、`svg/`）を生成し、`kicad-cli` の ERC を通す。生成物は手で編集しない。`scripts/gen_card.py` は 7400SeriesProcessor の同名スクリプトの写しで（IC が 9 個以上のカードは用紙を A2 にする変更だけ足した）、書式と検査の説明はそちらの `hw/README.md` にある。
+`hw/cards/<card>/card.json` がピン単位の結線の正本。`python scripts/gen_card.py <card> --svg --erc` で配線表（`WIRING.md`）と KiCad 回路図（`<card>.kicad_sch`、`svg/`）を生成し、`kicad-cli` の ERC を通す。生成物は手で編集しない。`card.json` の書式は `cards/digit/card.json` を見本にする（`components` に IC と受動部品、`pins` にピン番号 → ネット、`nc` に未接続の理由、`nets` にネットの用途）。生成時に、pinspec の全ピンに接続先があるか、電源ピンの接続、入力の未接続、駆動元の無いネット、出力同士の衝突を検査する。`scripts/gen_card.py` は 7400SeriesProcessor の同名スクリプトを写して独立させたもので（IC が 9 個以上のカードは用紙を A2 にする変更を足した）、以後は相手側の変更に追従しない。
 
 `node sim/verify.mjs` は、`card.json` の結線どおりに IC の動作モデルをつないで評価し（`sim/card.mjs`）、上流のゲート単位モデルと全入力で照合する。カードを足すときは、使う型番の動作モデルを `sim/card.mjs` に足して照合を書く。
 
