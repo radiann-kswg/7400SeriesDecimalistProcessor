@@ -1,4 +1,4 @@
-import {addDigit} from '../../BiQuinaryDecimalistStructure/model/decimal.mjs';
+import {addDigit} from '../structure/model/decimal.mjs';
 
 const validByte = byte => (byte & 7) < 5 && ((byte >> 4) & 7) < 5;
 
