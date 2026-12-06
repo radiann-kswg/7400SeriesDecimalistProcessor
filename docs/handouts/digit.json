@@ -1,0 +1,25 @@
+{
+  "title": "digit カード設計資料",
+  "subtitle": "十進桁スライス一桁ぶん（74HC283 ×2 ほか、IC 9 個）の位置づけ、回路図、配線表",
+  "status": "digit は draft。ERC 違反 0 件、モデルと 8192 通りで一致。コネクタは暫定。回路は未製作",
+  "contents": "1 章 桁スライスの位置づけ、2 章 回路図、3 章 WIRING.md（リポジトリの文書と生成物）。回路の式は上流の「Bi-Quinary 設計資料」3 章",
+  "note": "結線の正本は hw/cards/digit/card.json、式の正本は上流 BiQuinaryDecimalistStructure の docs/ELECTRICAL.md 3 章（structure/ サブモジュール）で、この PDF はその時点の写し。",
+  "chapters": [
+    {
+      "num": "1",
+      "md": "docs/handouts/digit/slice.md"
+    },
+    {
+      "num": "2",
+      "title": "回路図",
+      "schematic": "hw/cards/digit/svg/digit.svg",
+      "source_label": "hw/cards/digit/svg/digit.svg（scripts/gen_card.py の生成物）",
+      "note": "KiCad の回路図（描いてある範囲を A3 横に収めた）。PDF は拡大して読めるベクタ。ピンごとの表は 3 章。"
+    },
+    {
+      "num": "3",
+      "md": "hw/cards/digit/WIRING.md",
+      "source_label": "hw/cards/digit/WIRING.md（scripts/gen_card.py の生成物）"
+    }
+  ]
+}
