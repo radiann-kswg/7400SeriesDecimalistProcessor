@@ -25,4 +25,4 @@
 
 ## 共通方針
 
-`docs/ARCHITECTURE.md` がCPU仕様の草案。符号・算術は上流BiQuinaryDecimalistStructureの正本を参照。`node sim/verify.mjs` で確認。既存7400sCCP・電気特性・高圧回路への実装をこの設計草案から自動で変更しない。
+`docs/ARCHITECTURE.md` がCPU仕様の草案。符号・演算・信号規約・回路ブロックは上流BiQuinaryDecimalistStructureの正本を `structure/` サブモジュールで参照する。`structure/` の中は直接編集せず、上流のリポジトリで直してからサブモジュールの参照先を進める。CPU仕様の拡張は上流の論理ブロックが固まってから行う（`hw/README.md` の順）。`node sim/verify.mjs` で確認。既存7400sCCP・電気特性・高圧回路への実装をこの設計草案から自動で変更しない。

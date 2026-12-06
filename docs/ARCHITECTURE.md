@@ -19,7 +19,7 @@ flowchart LR
  BCD -. 将来 .-> IN[既存74141系・IN-12表示]
 ```
 
-プログラムの番地と命令は二進。データはコンパクト2×5符号を上位／下位の順に連結した8ビット（十進00–99）。下位桁の十進carryだけを上位桁に伝え、上位桁のcoutをCに保持する。算術の正本は [BiQuinaryDecimalistStructure](https://github.com/radiann-kswg/BiQuinaryDecimalistStructure)。A、C、出力ラッチ、PC、RUN/HALT/FAULT のみとし、データRAM・分岐・スタック・割込みは後続。
+プログラムの番地と命令は二進。データはコンパクト2×5符号を上位／下位の順に連結した8ビット（十進00–99）。下位桁の十進carryだけを上位桁に伝え、上位桁のcoutをCに保持する。算術の正本は [BiQuinaryDecimalistStructure](https://github.com/radiann-kswg/BiQuinaryDecimalistStructure)（`structure/` サブモジュール）。A、C、出力ラッチ、PC、RUN/HALT/FAULT のみとし、データRAM・分岐・スタック・割込みは後続。
 
 ## 最小命令
 
