@@ -5,13 +5,16 @@ const validByte = byte => (byte & 7) < 5 && ((byte >> 4) & 7) < 5;
 export class X5Y2DP {
   constructor(rom) {
     if (!Array.isArray(rom) || rom.length > 16) throw new RangeError('ROM length');
-    this.rom = [...rom]; this.reset();
+    this.rom = [...rom]; this.output=0; this.outCarry=0; this.reset();
   }
+  // 出力ラッチの桁と carry はリセットで消さない（実機の電源投入直後は不定でよい）。表示の有無は outValid だけで決める
   reset() {
-    this.pc=0; this.a=0; this.c=0; this.output=0; this.outCarry=0;
+    this.pc=0; this.a=0; this.c=0; this.outValid=0;
     this.halted=false; this.fault=false;
   }
-  step() {
+  // reset=true は、その一歩にリセットが重なった場合。命令（OUT を含む）より優先する
+  step(reset=false) {
+    if(reset) return this.reset();
     if(this.halted) return;
     const word=this.rom[this.pc];
     if(!Number.isInteger(word) || word<0 || word>0xFFFF) return this.stopFault();
@@ -25,7 +28,7 @@ export class X5Y2DP {
       const hi=addDigit(this.a>>4,imm>>4,lo.carry);
       this.a=(hi.code<<4)|lo.code; this.c=hi.carry;
     }
-    if(op===3){this.output=this.a;this.outCarry=this.c;}
+    if(op===3){this.output=this.a;this.outCarry=this.c;this.outValid=1;}
     this.pc=(this.pc+1)&15;
   }
   stopFault(){this.fault=true;this.halted=true;}
