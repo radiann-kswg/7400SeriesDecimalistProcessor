@@ -11,13 +11,15 @@ CPU 仕様（命令・データパス）の拡張より先に、上流 `structur
 
 `hw/cards/<card>/card.json` がピン単位の結線の正本。`python scripts/gen_card.py <card> --svg --erc` で配線表（`WIRING.md`）と KiCad 回路図（`<card>.kicad_sch`、`svg/`）を生成し、`kicad-cli` の ERC を通す。生成物は手で編集しない。`card.json` の書式は `cards/digit/card.json` を見本にする（`components` に IC と受動部品、`pins` にピン番号 → ネット、`nc` に未接続の理由、`nets` にネットの用途）。生成時に、pinspec の全ピンに接続先があるか、電源ピンの接続、入力の未接続、駆動元の無いネット、出力同士の衝突を検査する。`scripts/gen_card.py` は 7400SeriesProcessor の同名スクリプトを写して独立させたもので（IC が 9 個以上のカードは用紙を A2 にする変更を足した）、以後は相手側の変更に追従しない。
 
-`node sim/verify.mjs` は、`card.json` の結線どおりに IC の動作モデルをつないで評価し（`sim/card.mjs`）、上流のゲート単位モデルと全入力で照合する。カードを足すときは、使う型番の動作モデルを `sim/card.mjs` に足して照合を書く。
+`node sim/verify.mjs` は、命令単位モデルと OUT の表示段を照合するほか、`card.json` の結線どおりに IC の動作モデルをつないで評価し（`sim/card.mjs`）、上流のゲート単位モデルと全入力で照合する。カードを足すときは、使う型番の動作モデルを `sim/card.mjs` に足して照合を書く。
 
 | カード | 内容 | 状態 |
 |---|---|---|
 | [`digit`](cards/digit/WIRING.md) | 十進桁スライス一桁ぶん（74HC283 ×2、74HC86 ×2、74HC08 ×2、74HC32 ×2、74HC02 ×1）。桁の数だけ並べる | draft。ERC 違反 0 件、モデルと 8192 通りで一致。コネクタは暫定 |
 
 基底のカードの正本は上流の `structure/hw/cards/` に移った（`digit`・`cell`・`common`・`check`）。上の `digit` はここに残っている移す前の写しで、ここには CPU 固有のカードだけを置く形に整理する。CPU 固有のカードは未作成。
+
+OUT 専用の表示段（月令配当、`docs/ARCHITECTURE.md`「OUT の表示（月令配当）」）は、モデル `sim/display.mjs` と `node sim/verify.mjs` での照合までで、カードは未設計。回路にするときは、1 出力に LED を 1 枝、検査するのは消灯前の受信値、表示の異常を共通部の停止の要求へ入れない、の 3 点を守り、負荷・容量・整定を上流 `structure/docs/ELECTRICAL.md`「月令配当の表示」の条件で確かめる。
 
 ## ピン情報（pinspec）
 

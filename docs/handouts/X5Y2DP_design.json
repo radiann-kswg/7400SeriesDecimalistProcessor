@@ -2,7 +2,7 @@
   "title": "X5Y2DP 設計資料",
   "subtitle": "五行・陰陽の 2×5 符号で数える十進 CPU の設計案",
   "cover_image": "docs/design/images/x5y2dp_datapath.png",
-  "status": "設計草案（CPU 仕様 v0.1）。回路は未製作・未検証",
+  "status": "設計草案（CPU 仕様 v0.1、OUT の表示は月令配当）。回路は未製作・未検証",
   "contents": "1 章 README.md、2 章 CPU 仕様、3 章 回路設計前の確認順、付録 A 閲覧用の図面。2×5 符号・演算・桁スライスの説明と図は、上流 BiQuinaryDecimalistStructure の「Bi-Quinary 設計資料」に収める",
   "note": "正本はリポジトリの Markdown で、この PDF はその時点の写し。符号と演算の正本は上流 BiQuinaryDecimalistStructure（structure/ サブモジュール）。図は Claude Design で作図した閲覧用の図面で、正本と食い違ったら正本を正とする。",
   "chapters": [
