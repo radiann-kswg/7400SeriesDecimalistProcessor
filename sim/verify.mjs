@@ -156,10 +156,11 @@ for(let v=0;v<512;v++){
   };
   // 全状態: A の 256 通り × C × 取り込みの条件（OUTLD_n・WINH・CLR）。直前の保持値は 4 通り（不定の中身を含む）
   let cases=0;
+  const all=loadSeqCard('out');   // 読み込みは 1 回。場合ごとに保持値だけを入れ直す
   for(const before of [{U1:0,U2:0,U3:0},{U1:0xB,U2:0x8,U3:2},{U1:0xF,U2:0x5,U3:3},{U1:0x7,U2:0xE,U3:1}])
     for(let a=0;a<256;a++) for(let c=0;c<2;c++) for(let ctl=0;ctl<8;ctl++){
       const OUTLD_n=ctl&1, WINH=ctl>>1&1, CLR=ctl>>2;
-      const card=loadSeqCard('out', {...before});
+      const card=all; Object.assign(card.state, before);
       const old=read(card.settle({...pins(a, c), OUTLD_n:1, WINH:0, CLR:0, SH0_n:1, SH1_n:1}));
       const want=CLR ? {output:0, outCarry:0, outValid:0} : OUTLD_n||WINH ? old : {output:a, outCarry:c, outValid:1};
       same(chain(card, {...pins(a, c), OUTLD_n, WINH, CLR}, true), want);
