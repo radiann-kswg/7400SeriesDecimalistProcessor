@@ -13,7 +13,7 @@ CPU の構造や流れを人が読み取るための図。Claude Design のキ�
 | `x5y2dp_datapath.png` | Datapath | X5Y2DP v0.1 の最小データパス | `docs/ARCHITECTURE.md`「最小データパス」 |
 | `x5y2dp_out_display.png` | OutDisplay | OUT の表示。出力ラッチから灯までの流れ、空・有効・表示の異常の 3 状態、代表例 | `docs/ARCHITECTURE.md`「OUT の表示（月令配当）」 |
 
-書き出し: 2026-12-12（README 冒頭の `x5y2dp_features.png` を追加。`x5y2dp_out_display.png` を追加し、`x5y2dp_datapath.png` の出力ラッチと表示の箱を `OUT_VALID` と表示段に合わせた。Issue #2）。`docs/ARCHITECTURE.md` v0.1 に対応。図の中の点灯位置は、上流の月令の表 `f[X] = [2,4,1,0,3]` から作っている。
+書き出し: 2026-12-12（README 冒頭の `x5y2dp_features.png` を追加。`x5y2dp_out_display.png` を追加し、`x5y2dp_datapath.png` の出力ラッチと表示の箱を `OUT_VALID` と表示段に合わせた。Issue #2）。`docs/ARCHITECTURE.md` v0.1 に対応。図の中の点灯位置は、上流の月令の表 `f[X] = [2,4,1,0,3]` から作っている。 同日、`x5y2dp_out_display.png` の流れの箱を出力ラッチ `out` と表示段 `show` ×2 の構成に合わせ、空の説明に「リセットは値を残す」を足した。
 
 ## 図の約束
 
