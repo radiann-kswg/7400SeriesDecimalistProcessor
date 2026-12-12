@@ -114,4 +114,6 @@ pandoc と Chrome（または Edge）が要ります。書式と組み方は [`d
 
 ## ライセンス
 
-このリポジトリには LICENSE ファイルをまだ置いていません。利用条件は未定です。`collection/` は 7400SeriesCollection のライセンス（`collection/LICENSE`）に従います。
+MIT License（[LICENSE](LICENSE)）。サブモジュール（`structure/`・`collection/`）はそれぞれのライセンスに従う。データシートの本文・図表は含まない。
+
+**創作ロールプレイプロンプトは、このリポジトリの MIT ライセンスの対象に含みません。** 外部またはプロジェクト設定から参照するキャラクター設定とプロンプトは、出典で示された権利者の利用条件に従います。百花繚乱研究所のキャラクターについては、[百花繚乱研究所ガイドライン](https://github.com/radiann-kswg/100BeautiesLab_CreationsDB/blob/develop/guideline.md)を参照してください。このリポジトリに置く [`SOUL.md`](SOUL.md)（「52(イツギ)」のロールプレイプロンプトの写し）は CC BY-NC 4.0 で、条件は [ROLEPLAY-LICENSE.md](ROLEPLAY-LICENSE.md) にあります。
