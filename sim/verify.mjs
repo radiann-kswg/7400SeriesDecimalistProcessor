@@ -11,7 +11,7 @@ for (const [first, second, expected, carry] of [[0x0B,0x0A,0x18,0],[0x0C,1,0x10,
   for(let i=0;i<4;i++) m.step();
   assert.deepEqual([m.output,m.outCarry,m.pc,m.halted,m.fault],[expected,carry,3,true,false]);
   assert.equal(m.outValid,1);
-  m.reset(); assert.deepEqual([m.output,m.outCarry,m.outValid,m.pc,m.halted],[0,0,0,0,false]);  // 桁・carry・有効フラグを 0 にする
+  m.reset(); assert.deepEqual([m.output,m.outCarry,m.outValid,m.pc,m.halted],[expected,carry,0,0,false]);  // 桁と carry は残し、有効フラグだけ 0 にする
 }
 for(const word of [0x1005,0x2060,0x2100,0x3001,0xF001,0x4000,undefined]){
   const m=new X5Y2DP([0x10CC,0x2001,0x3000,word]);
@@ -79,18 +79,18 @@ for(const [a,b,hi,lo,c] of [[4,0,['月','土'],['月','金'],0],[4,1,['月','土
     for(let i=0;i<rom.length;i++){m.step(); assert.deepEqual(outDisplay(m),EMPTY);}
   }
 }
-// リセット: 出力ラッチを 0 にして消灯し、次の正常な OUT で再び表示する。OUT と重なったらリセットが勝つ
+// リセット: 出力ラッチの値を残したまま消灯し、次の正常な OUT で再び表示する。OUT と重なったらリセットが勝つ
 {
   const m=run([0x108B,0x3000,0x1000,0x3000,0xF000],2);
   assert.equal(outDisplay(m).numeral,'58');
-  m.reset(); assert.deepEqual([m.output,m.outValid,outDisplay(m)],[0,0,EMPTY]);
+  m.reset(); assert.deepEqual([m.output,m.outCarry,m.outValid,outDisplay(m)],[0x8B,0,0,EMPTY]);
   m.step(); assert.deepEqual(outDisplay(m),EMPTY);            // LDI 58: まだ空
   m.step(); assert.equal(outDisplay(m).numeral,'58');         // 初回の OUT へ進める（表示の検査で止まらない）
   assert.deepEqual([m.halted,m.fault],[false,false]);
   const r=run([0x108B,0x3000,0x1000,0x3000],3);               // 次の一歩は OUT 00
-  r.step(true); assert.deepEqual([r.pc,r.a,r.output,r.outValid,outDisplay(r)],[0,0,0,0,EMPTY]);
+  r.step(true); assert.deepEqual([r.pc,r.a,r.output,r.outValid,outDisplay(r)],[0,0,0x8B,0,EMPTY]);
   const p=run([0x108B],1); p.output=0x8B; p.pc=1; p.rom[1]=0x3000;
-  p.a=0x10; p.step(true); assert.deepEqual([p.output,p.outValid],[0,0]);  // OUT の取り込みも行わない（A の 0x10 は入らない）
+  p.a=0x10; p.step(true); assert.deepEqual([p.output,p.outValid],[0x8B,0]);  // OUT の取り込みも行わない（A の 0x10 は入らない）
 }
 // 正常な OUT 58 の後: LDI・ADD・HLT・無効命令は出力ラッチと表示を変えない
 for(const tail of [[0x1000],[0x1000,0x2001],[0xF000],[0x1000,0x4000],[0x1000,0x3001],[0x1000,undefined]]){
@@ -147,42 +147,50 @@ for(let v=0;v<512;v++){
     const sh=code.map(c=>showOut({code:c, valid:l.outValid}).sh_n);
     const [lo, hi]=code.map((c, i)=>showOut({code:c, valid:l.outValid, shx_n:sh[1-i]}));
     n=card.settle({...inputs, SH0_n:lo.sh_n, SH1_n:hi.sh_n});
-    return {latch:l, hi:hi.lamps_n, lo:lo.lamps_n, carry:n.CARRY_ON, derr:1^(hi.derr_n&lo.derr_n)};
+    return {latch:l, hi:hi.lamps_n, lo:lo.lamps_n, carry:n.CARRY_ON, dec:n.SHOW, derr:1^(hi.derr_n&lo.derr_n)};
   };
   const same=(got, latch)=>{
     const m=outDisplay(latch);
     assert.deepEqual(got.latch, latch);
     assert.deepEqual([got.hi, got.lo, got.carry, got.derr], [m.hi, m.lo, m.carry, m.displayError]);
+    assert.equal(got.dec, m.label==='DEC' ? 1 : 0);   // 進数の札 DEC の灯。空と異常では消える
   };
   // 全状態: A の 256 通り × C × 取り込みの条件（OUTLD_n・WINH・CLR）。直前の保持値は 4 通り（不定の中身を含む）
   let cases=0;
   const all=loadSeqCard('out');   // 読み込みは 1 回。場合ごとに保持値だけを入れ直す
-  for(const before of [{U1:0,U2:0,U3:0},{U1:0xB,U2:0x8,U3:2},{U1:0xF,U2:0x5,U3:3},{U1:0x7,U2:0xE,U3:1}])
+  for(const before of [{U1:0,U2:0,U3:0,U5:0},{U1:0xB,U2:0x8,U3:0,U5:1},{U1:0xF,U2:0x5,U3:1,U5:1},{U1:0x7,U2:0xE,U3:1,U5:0}])
     for(let a=0;a<256;a++) for(let c=0;c<2;c++) for(let ctl=0;ctl<8;ctl++){
       const OUTLD_n=ctl&1, WINH=ctl>>1&1, CLR=ctl>>2;
       const card=all; Object.assign(card.state, before);
       const old=read(card.settle({...pins(a, c), OUTLD_n:1, WINH:0, CLR:0, SH0_n:1, SH1_n:1}));
-      const want=CLR ? {output:0, outCarry:0, outValid:0} : OUTLD_n||WINH ? old : {output:a, outCarry:c, outValid:1};
+      // CLR は OUT_VALID のビットにだけ入る。桁と carry は CLR に関わらず取り込みの条件だけで決まる（リセットと OUT が重なると
+      // 取り込まれるが、OUT_VALID が 0 なので表示は空。命令単位モデルの step(true) は取り込まない。差は表示に現れない）
+      const kept=OUTLD_n||WINH ? old : {output:a, outCarry:c, outValid:1};
+      const want={...kept, outValid:CLR ? 0 : kept.outValid};
+      if(CLR) assert.deepEqual(outDisplay(want), EMPTY);
       same(chain(card, {...pins(a, c), OUTLD_n, WINH, CLR}, true), want);
       cases++;
     }
   assert.equal(cases, 16384);
   // 通し: 投入（中身は不定、CLR が H）→ 消灯 → 最初の OUT 58 → 十の位が無効（表示の異常）→ リセット → OUT 00 と carry
-  const card=loadSeqCard('out', {U1:0x7, U2:0xD, U3:3}), idle={OUTLD_n:1, WINH:0, CLR:0};
+  const card=loadSeqCard('out', {U1:0x7, U2:0xD, U3:1, U5:1}), idle={OUTLD_n:1, WINH:0, CLR:0};
   let g=chain(card, {...pins(0, 0), ...idle, CLR:1}, false);
   assert.deepEqual([g.latch.outValid, g.hi, g.lo, g.carry, g.derr], [0, BLANK, BLANK, 0, 0]);
   g=chain(card, {...pins(0x8B, 0), ...idle}, true);                       // OUT なしの立ち上がり: 空のまま
   assert.deepEqual([g.latch.outValid, g.hi, g.lo, g.derr], [0, BLANK, BLANK, 0]);
   g=chain(card, {...pins(0x8B, 0), ...idle, OUTLD_n:0}, true);            // 最初の OUT 58
-  assert.deepEqual([g.latch.output, g.hi, g.lo, g.carry, g.derr], [0x8B, 0x3B, 0x3E, 0, 0]);
+  assert.deepEqual([g.latch.output, g.hi, g.lo, g.carry, g.dec, g.derr], [0x8B, 0x3B, 0x3E, 0, 1, 0]);
   g=chain(card, {...pins(0x10, 1), ...idle, OUTLD_n:0, WINH:1}, true);    // 故障のサイクル: 取り込まない
   assert.deepEqual([g.latch.output, g.hi, g.lo], [0x8B, 0x3B, 0x3E]);
   card.state.U2=0x5;                                                      // 十の位のラッチが無効な符号に化けた
   g=chain(card, {...pins(0, 0), ...idle}, false);
-  assert.deepEqual([g.hi, g.lo, g.carry, g.derr], [BLANK, BLANK, 0, 1]);
+  assert.deepEqual([g.hi, g.lo, g.carry, g.dec, g.derr], [BLANK, BLANK, 0, 0, 1]);
   g=chain(card, {...pins(0x8B, 1), ...idle, OUTLD_n:0, CLR:1}, true);     // リセットと OUT が重なる: リセットが勝つ
-  assert.deepEqual([g.latch, g.hi, g.lo, g.derr], [{output:0, outCarry:0, outValid:0}, BLANK, BLANK, 0]);
+  assert.deepEqual([g.latch, g.hi, g.lo, g.dec, g.derr], [{output:0x8B, outCarry:1, outValid:0}, BLANK, BLANK, 0, 0]);   // 表示は空のまま
+  card.state.U1=0xB; card.state.U2=0x8; card.state.U3=0; card.state.U5=1;
+  g=chain(card, {...pins(0, 0), ...idle, CLR:1}, true);                   // 58 を表示中のリセット: 値を残して消える
+  assert.deepEqual([g.latch, g.hi, g.lo, g.dec, g.derr], [{output:0x8B, outCarry:0, outValid:0}, BLANK, BLANK, 0, 0]);
   g=chain(card, {...pins(0, 1), ...idle, OUTLD_n:0}, true);               // 99+01 の結果: 00 と carry
   assert.deepEqual([g.latch.output, g.hi, g.lo, g.carry, g.derr], [0, 0x5B, 0x5B, 1, 0]);
 }
-console.log('PASS: 3 programs, 7 fault paths, reset and PC wrap, digit card netlist (8192 inputs), OUT display in getsurei rows (00-99, 10000 sums, 512 latch states, 256 line faults, upstream show card pair in 512 states, out card netlist (16384 cases and a power-on run))');
+console.log('PASS: 3 programs, 7 fault paths, reset and PC wrap, digit card netlist (8192 inputs), OUT display in getsurei rows (00-99, 10000 sums, 512 latch states, 256 line faults, upstream show card pair in 512 states, out card netlist (16384 cases and a power-on run, DEC lamp))');
