@@ -94,7 +94,7 @@ console.log(outDisplay(cpu, {radix: 'HEX'}).numeral);  // '0F'（数字と札だ
 | 場所 | 内容 |
 | --- | --- |
 | `docs/ARCHITECTURE.md` | CPU 仕様の草案（データパス、命令、OUT の表示） |
-| `sim/` | 命令単位モデル `cpu.mjs`、表示段のモデル `display.mjs`、カードの結線の評価 `card.mjs`、照合 `verify.mjs` |
+| `sim/` | 命令単位モデル `cpu.mjs`、表示段のモデル `display.mjs`、カードの結線の評価 `card.mjs`、照合 `verify.mjs`、表示段の構成案の試算 `out_stage_proposal.mjs`・`out_stage_led.cir` |
 | `hw/` | 回路の確認順、カード、ピン情報 |
 | `docs/design/images/` | 閲覧用の図面（Claude Design のキャンバスから書き出した PNG） |
 | `docs/handouts/`、`scripts/build_handout.py` | 設計資料の PDF の構成ファイルと組版 |

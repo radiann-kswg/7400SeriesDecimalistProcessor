@@ -1,0 +1,22 @@
+* OUT 専用表示段: 74HC の出力が定まらない低い VCC で LED 枝に流れ得る電流の上限（出力を 0 V に張り付いたと仮定）
+* ngspice -b sim/out_stage_led.cir。LED は汎用ダイオードの式を VF の設計範囲の下限に合わせた近似で、実部品のモデルではない。
+* LED: VF=1.8 V at 3 mA (low-VF lower bound of structure/docs/ELECTRICAL.md R11), N=2
+.model LEDLO D (IS=2.25e-18 N=2 RS=5)
+* LED: VF=2.8 V at 3 mA (high-VF lower bound), N=3
+.model LEDHI D (IS=6.3e-19 N=3 RS=10)
+VCC vcc 0 0
+R1 vcc a 950
+D1 a 0 LEDLO
+R2 vcc b 646
+D2 b 0 LEDHI
+.dc VCC 0 5.25 0.05
+.control
+run
+let ilo = (v(vcc)-v(a))/950*1e3
+let ihi = (v(vcc)-v(b))/646*1e3
+foreach x 1.5 1.8 2.0 2.5 3.0 4.75
+  meas dc ilo_at find ilo at=$x
+  meas dc ihi_at find ihi at=$x
+end
+.endc
+.end
