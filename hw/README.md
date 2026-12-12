@@ -9,35 +9,39 @@ CPU 仕様（命令・データパス）の拡張より先に、上流 `structur
 
 ## カードと回路図
 
-`hw/cards/<card>/card.json` がピン単位の結線の正本。`python scripts/gen_card.py <card> --svg --erc` で配線表（`WIRING.md`）と KiCad 回路図（`<card>.kicad_sch`、`svg/`）を生成し、`kicad-cli` の ERC を通す。生成物は手で編集しない。`card.json` の書式は `cards/digit/card.json` を見本にする（`components` に IC と受動部品、`pins` にピン番号 → ネット、`nc` に未接続の理由、`nets` にネットの用途）。生成時に、pinspec の全ピンに接続先があるか、電源ピンの接続、入力の未接続、駆動元の無いネット、出力同士の衝突を検査する。`scripts/gen_card.py` は 7400SeriesProcessor の同名スクリプトを写して独立させたもので（IC が 9 個以上のカードは用紙を A2 にする変更を足した）、以後は相手側の変更に追従しない。
+`hw/cards/<card>/card.json` がピン単位の結線の正本。`python scripts/gen_card.py <card> --svg --erc` で配線表（`WIRING.md`）と KiCad 回路図（`<card>.kicad_sch`、`svg/`）を生成し、`kicad-cli` の ERC を通す。生成物は手で編集しない。`card.json` の書式は `cards/digit/card.json` を見本にする（`components` に IC と受動部品、`pins` にピン番号 → ネット、`nc` に未接続の理由、`nets` にネットの用途）。生成時に、pinspec の全ピンに接続先があるか、電源ピンの接続、入力の未接続、駆動元の無いネット、出力同士の衝突を検査する。`scripts/gen_card.py` は上流の `structure/scripts/gen_card.py` と同じもので、pinspec を探す先に `collection/` を足した 2 行だけが違う（LED などの 2 端子の部品、3 ステート出力、`erc.json` の書き出しとネットリストの突き合わせを上流と同じに扱う）。
 
-`node sim/verify.mjs` は、命令単位モデルと OUT の表示段を照合するほか、`card.json` の結線どおりに IC の動作モデルをつないで評価し（`sim/card.mjs`）、上流のゲート単位モデルと全入力で照合する。カードを足すときは、使う型番の動作モデルを `sim/card.mjs` に足して照合を書く。
+`node sim/verify.mjs` は、命令単位モデルと OUT の表示段を照合するほか、`card.json` の結線どおりに IC の動作モデルをつないで評価し（`sim/card.mjs`）、上流のゲート単位モデルと全入力で照合する。74HC173 を含むカードは `loadSeqCard` でクロックの立ち上がりを 1 回ずつ進めて評価する。カードを足すときは、使う型番の動作モデルを `sim/card.mjs` に足して照合を書く。
 
 | カード | 内容 | 状態 |
 |---|---|---|
 | [`digit`](cards/digit/WIRING.md) | 十進桁スライス一桁ぶん（74HC283 ×2、74HC86 ×2、74HC08 ×2、74HC32 ×2、74HC02 ×1）。桁の数だけ並べる | draft。ERC 違反 0 件、モデルと 8192 通りで一致。コネクタは暫定 |
+| [`out`](cards/out/WIRING.md) | 出力ラッチ（74HC173 ×3、74HC02 ×1）。OUT で確定した二桁・carry・`OUT_VALID` の保持と、carry の灯。上流の `show` 二枚へ渡す | draft。命令単位モデルの出力ラッチと 16,384 通り＋通しで一致。ERC は未実施。コネクタは暫定 |
 
-基底のカードの正本は上流の `structure/hw/cards/` に移った（`digit`・`cell`・`common`・`check`・`show`）。上の `digit` はここに残っている移す前の写しで、ここには CPU 固有のカードだけを置く形に整理する。CPU 固有のカードは未作成。
+基底のカードの正本は上流の `structure/hw/cards/` に移った（`digit`・`cell`・`common`・`check`・`show`）。上の `digit` はここに残っている移す前の写しで、ここには CPU 固有のカードだけを置く形に整理する。CPU 固有のカードは `out`。
 
-OUT 専用の表示段（月令配当、`docs/ARCHITECTURE.md`「OUT の表示（月令配当）」）は、上流の表示段カード `show` を二桁ぶん使う。構成・照合・残りは下の「OUT 専用表示段（上流の show を使う構成）」にまとめた。CPU 側の出力ラッチのカードは未作成。
+OUT 専用の表示段（月令配当、`docs/ARCHITECTURE.md`「OUT の表示（月令配当）」）は、上流の表示段カード `show` を二桁ぶん使う。構成・照合・残りは下の「OUT 専用表示段（上流の show を使う構成）」にまとめた。CPU 側の出力ラッチは `out` カード。
 
 ## OUT 専用表示段（上流の show を使う構成）
 
-Issue #2 の表示の回路は、上流の表示段カード `show`（`structure/hw/cards/show/`、設計は `structure/docs/ELECTRICAL.md`「表示段（show）」「表示段の負荷と整定」）を使う。2026-12-12 に所有者が「1 枚に収め、`check` を置かない」構成を選んだので、X5Y2DP では `show` を **`check` なし（`AOK` を `LOK` へ）で二桁ぶん**使う。CPU 側に置くのは出力ラッチと `OUT_VALID` だけになる。**CPU 側の出力ラッチのカードは未作成で、波形の試験・SPICE・実機はどれも未実施。**
+Issue #2 の表示の回路は、上流の表示段カード `show`（`structure/hw/cards/show/`、設計は `structure/docs/ELECTRICAL.md`「表示段（show）」「表示段の負荷と整定」）を使う。2026-12-12 に所有者が「1 枚に収め、`check` を置かない」構成を選んだので、X5Y2DP では `show` を **`check` なし（`AOK` を `LOK` へ）で二桁ぶん**使う。CPU 側に置くのは出力ラッチと `OUT_VALID` だけになる。CPU 側の出力ラッチは `out` カード（[`hw/cards/out/card.json`](cards/out/card.json)）。**波形の試験・SPICE・実機はどれも未実施。**
 
 | 部分 | 内容 | IC | 状態 |
 |---|---|---:|---|
 | 表示段（十の位・一の位） | 上流の `show` × 2。74HC138・74HC139・74HC02・74HC541。互いの `SH_n` を相手の `SHX_n` へ入れ、どちらかの桁が無効なら両桁を消す。灯は 74HC541 だけが月令の並びで引く | 4 × 2 | 上流で `card.json`・回路図・ERC 違反 0・モデルとの照合まで済み |
-| 出力ラッチ | 74HC173 × 2（十の位・一の位の符号）と、74HC173 × 1（carry と `OUT_VALID`）。`G1_n` に OUT の書込み指示、`G2_n` に `WINH`、`CLR` に共通部の `CLR` | 3 | 未作成（CPU 固有のカード） |
+| 出力ラッチ | 74HC173 × 2（十の位・一の位の符号）と、74HC173 × 1（carry と `OUT_VALID`）。`G1_n` に OUT の書込み指示、`G2_n` に `WINH`、`CLR` に共通部の `CLR` | 3 ＋ 74HC02 | `out` カード。`card.json`・回路図・モデルとの照合まで。ERC は未実施 |
 
 - **`OUT_VALID`**: 74HC173 の 1 ビットで D=H 固定。OUT の書込みと同じ立ち上がりで 1 になり、リセットでだけ 0 に戻る。`CLR` は非同期でクロックより優先するので、モデルの `step(true)`（リセット優先）と一致する。`show` の `VALID` へ入れる（二桁で 30 pF）。
-- **リセット時の出力ラッチ**: 桁のラッチにも共通部の `CLR` をつなぎ、リセットで 0 にする案。表示は `OUT_VALID` で決まるので変わらない（`OUT_VALID`=0 の 256 状態はすべて空）。採るときは `sim/cpu.mjs` の `reset()` を「桁と carry も 0」に合わせる（今のモデルは保持）。**未決**。
+- **リセット時の出力ラッチ**: 桁と carry のラッチにも共通部の `CLR` をつなぎ、リセットで 0 にする。未出力のあいだラッチの中身が決まり、表示は `OUT_VALID` で決まるので変わらない（`OUT_VALID`=0 の 256 状態はすべて空）。`sim/cpu.mjs` の `reset()` も桁と carry を 0 にする（2026-12-12 に「保持」から変更）。
 - **故障のサイクル**: 出力ラッチの `G2_n` に `WINH` を入れ、無効命令・無効符号のサイクルで OUT を取り込まない。
 - **表示の異常**: `show` の `DERR_n`（桁ごと）は表示だけに使い、`common` の `FREQ*_n` へ入れない（上流は「利用側が決める」としている）。モデルの `displayError` は二桁の `DERR_n` のどちらかが L のこと。
-- **carry と進数の札の灯**: `show` は桁の 7 灯だけを持つ。carry と札の灯を両桁の `SH_n` で消す回路は出力ラッチのカードで決める。**未設計**。数値（十進 2 桁／HEX）の表示器は IN-12・高圧を含め Issue #2 の対象外。
+- **carry の灯**: `show` は桁の 7 灯だけを持つので、carry の灯は `out` カードに置く。両桁の `SH_n` がどちらも L のときだけ点く（`SHOW = nor(SH0_n, SH1_n)`、`CARRY_ON = nor(nor(O_C, O_C), nor(SHOW, SHOW))`、74HC02 の 4 ゲート）。74HC02 の出力から 1 kΩ と LED を GND 側へ流す。`SH*_n` の負荷は 74HC541 の OE 2 入力とこの 1 入力で 40 pF。
+- **進数の札**: DEC/HEX の札の灯は `out` カードに含めていない（Issue #1 で扱う）。**未設計**。数値（十進 2 桁／HEX）の表示器は IN-12・高圧を含め Issue #2 の対象外。
 - **線の破損**: `check` を置かないので、見つけるのは無効な符号（X が 5 以上）だけになる。`sim/verify.mjs` の線の破損の照合（桁ごと 128 状態）は表示段のモデル `sim/display.mjs` に対するもので、この構成の回路では 2+5 線が基板の中に閉じる。灯の基板を分けて 2+5 線を渡すなら、`show` の `LOK` に `check` の `LFREQ_n` を入れる構成へ変える（上流の表で灯まで 295 ns）。
 
 ### モデルとの照合
+
+`node sim/verify.mjs` は `out` カードの `card.json` を IC の動作モデルでつないで評価し、命令単位モデルの出力ラッチと照合する: A の 256 通り × C × 取り込みの条件（`OUTLD_n`・`WINH`・`CLR`）8 通り × 直前の保持値 4 通り（不定の中身を含む）の 16,384 通り。カードの出力を上流の `showOut` 二桁へつなぎ、灯・carry の灯・表示の異常を表示段のモデルと比べる。投入（中身は不定）→ 消灯 → 最初の OUT 58 → 故障のサイクル → 十の位が無効な符号 → リセットと OUT の競合 → 00 と carry、の通しも同じつなぎ方で確かめる。
 
 `node sim/verify.mjs` が、上流の `showOut` を二桁ぶん `check` なしでたすきにつないだ結果を、表示段のモデル `sim/display.mjs` と照合する（出力 256 通り × `OUT_VALID` 2 値。両桁の灯、表示、表示の異常）。上流の `node structure/model/verify.mjs` は、`show` の `card.json` の結線を IC の動作モデルでつないで `showOut` と照合している。
 
@@ -58,8 +62,8 @@ Issue #2 の表示の回路は、上流の表示段カード `show`（`structure
 
 ### 残り
 
-- 出力ラッチのカード（`card.json`、回路図、ERC、`sim/card.mjs` での照合）と、carry・進数の札の灯。
-- 投入 → 消灯 → 最初の OUT → 表示の異常 → リセット → 再び OUT の通しを、出力ラッチを含むカード単位で確かめる。
+- `out` カードの ERC と回路図の SVG（KiCad 10 の `kicad-cli` が要る）、A レジスタへの負荷を入れたタイミングの正式な積算、進数の札の灯。
+- `OUTLD_n` を作る命令の復号（CPU の制御部）は未設計。
 - 端子から点灯位置まで全 10 桁の照合（線順の誤りは検査で見つからない。固定値は `5B 4F 5D 5E 57 3B 2F 3D 3E 37`）、負荷・整定の実測、LED の型番と抵抗値。
 
 ### 検討の経過（2026-12-12）

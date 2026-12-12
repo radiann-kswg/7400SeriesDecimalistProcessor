@@ -1,0 +1,253 @@
+{
+ "card": "out",
+ "title": "出力ラッチ（OUT で確定した二桁・carry・OUT_VALID の保持と、carry の灯）",
+ "roles": [
+  "OUT"
+ ],
+ "status": "draft",
+ "notes": [
+  "X5Y2DP 固有のカード。OUT 命令で A の二桁と C を取り込み、上流の表示段カード show（structure/hw/cards/show）二枚へ渡す。構成の説明は hw/README.md「OUT 専用表示段」。",
+  "74HC173 を 3 個使う。U1 が一の位、U2 が十の位、U3 が carry と OUT_VALID。3 個とも G1_n に OUTLD_n、G2_n に WINH、CLR に共通部の CLR を入れるので、取り込むのは OUTLD_n が L かつ WINH が L の立ち上がりだけ。",
+  "OUT_VALID は U3 の 2D を VCC に固定して作る。最初の OUT で H になり、リセット（CLR が H）でだけ L に戻る。CLR は非同期で、クロックより優先する。",
+  "リセットでは桁と carry も 0 になる（sim/cpu.mjs の reset() と同じ）。表示の有無は OUT_VALID だけで決まる。",
+  "O0_*・O1_* は show の S_*、VALID は両方の show の VALID へ渡す。show は check なし（AOK を LOK へ）で使い、互いの SH_n を相手の SHX_n へ入れる。",
+  "carry の灯は、両桁の show が点灯してよいとき（SH0_n と SH1_n がどちらも L）だけ点く。SHOW = nor(SH0_n, SH1_n)、CARRY_ON = nor(nor(O_C, O_C), nor(SHOW, SHOW))。74HC02 の出力から抵抗と LED を GND 側へ流す（吐き出しで駆動する）。",
+  "SH0_n・SH1_n は show カードの側で 10 kΩ で VCC へ引いてある。show を付けないで動かすときは、この 2 本を VCC へつなぐ（74HC の入力は開放にしない）。",
+  "74HC173 の出力制御 M_n・N_n は GND に固定する（出力は常に有効）。U3 の使わない D は GND、使わない Q は開放。",
+  "LED の抵抗値は VF の低い色（赤・黄・緑）を想定した 1 kΩ。色を決めたら structure/docs/ELECTRICAL.md 5 章の 2 通りに合わせて置き換える。",
+  "進数の札（DEC/HEX）と数値の表示器はこのカードに含めない（Issue #1、IN-12 と高圧は対象外）。",
+  "カードコネクタは暫定（2.54 mm ピッチの 2 × 15 ピンヘッダを想定）。基板の形を決めるときに確定する。",
+  "node sim/verify.mjs が、この card.json の結線を IC の動作モデルでつないで評価し、命令単位モデルの出力ラッチと照合する。"
+ ],
+ "connector": {
+  "ref": "J1",
+  "note": "暫定 2 × 15（30 極）。VCC 2・GND 3",
+  "signals": [
+   "VCC",
+   "GND",
+   "CLK",
+   "OUTLD_n",
+   "WINH",
+   "CLR",
+   "A0_Y",
+   "A0_X2",
+   "A0_X1",
+   "A0_X0",
+   "A1_Y",
+   "A1_X2",
+   "A1_X1",
+   "A1_X0",
+   "C",
+   "O0_Y",
+   "O0_X2",
+   "O0_X1",
+   "O0_X0",
+   "O1_Y",
+   "O1_X2",
+   "O1_X1",
+   "O1_X0",
+   "O_C",
+   "VALID",
+   "SH0_n",
+   "SH1_n",
+   "GND",
+   "GND",
+   "VCC"
+  ]
+ },
+ "nets": {
+  "CLK": "共通クロック。立ち上がりで取り込む。入力",
+  "OUTLD_n": "L で OUT の取り込みを指示する（74HC173 の G1_n）。命令の復号から。入力",
+  "WINH": "H で取り込みを止める（74HC173 の G2_n）。common カードから。入力",
+  "CLR": "H で桁・carry・OUT_VALID を 0 にする。common カードから。入力",
+  "A0_Y": "A レジスタの一の位の陰陽（cell の Q_Y）。入力",
+  "A0_X0..2": "A レジスタの一の位の余り X（cell の Q_X）。入力",
+  "A1_Y": "A レジスタの十の位の陰陽。入力",
+  "A1_X0..2": "A レジスタの十の位の余り X。入力",
+  "C": "桁上げフラグ。入力",
+  "O0_Y": "出力ラッチの一の位の陰陽（show の S_Y へ）。出力",
+  "O0_X0..2": "出力ラッチの一の位の余り X（show の S_X へ）。出力",
+  "O1_Y": "出力ラッチの十の位の陰陽。出力",
+  "O1_X0..2": "出力ラッチの十の位の余り X。出力",
+  "O_C": "出力ラッチの carry。出力",
+  "VALID": "OUT_VALID。H で出力ラッチの中身が有効（両方の show の VALID へ）。出力",
+  "SH0_n": "一の位の show の SH_n。L で点灯してよい。入力",
+  "SH1_n": "十の位の show の SH_n。L で点灯してよい。入力",
+  "SHOW": "両桁とも点灯してよいとき H（nor(SH0_n, SH1_n)）",
+  "C_n": "O_C の反転",
+  "SHOW_n": "SHOW の反転",
+  "CARRY_ON": "carry の灯を点けるとき H（O_C かつ SHOW）",
+  "LA_CARRY": "carry の LED のアノード（抵抗の先）"
+ },
+ "components": [
+  {
+   "ref": "U1",
+   "part": "74x173",
+   "device": "TC74HC173AP（東芝の資料で照合。実型番は未決で、上流の cell と同じ扱い）",
+   "role": "一の位の保持（1Q〜4Q = X0・X1・X2・Y）",
+   "pins": {
+    "1": "GND",
+    "2": "GND",
+    "3": "O0_X0",
+    "4": "O0_X1",
+    "5": "O0_X2",
+    "6": "O0_Y",
+    "7": "CLK",
+    "8": "GND",
+    "9": "OUTLD_n",
+    "10": "WINH",
+    "11": "A0_Y",
+    "12": "A0_X2",
+    "13": "A0_X1",
+    "14": "A0_X0",
+    "15": "CLR",
+    "16": "VCC"
+   }
+  },
+  {
+   "ref": "U2",
+   "part": "74x173",
+   "device": "TC74HC173AP（東芝の資料で照合。実型番は未決で、上流の cell と同じ扱い）",
+   "role": "十の位の保持（1Q〜4Q = X0・X1・X2・Y）",
+   "pins": {
+    "1": "GND",
+    "2": "GND",
+    "3": "O1_X0",
+    "4": "O1_X1",
+    "5": "O1_X2",
+    "6": "O1_Y",
+    "7": "CLK",
+    "8": "GND",
+    "9": "OUTLD_n",
+    "10": "WINH",
+    "11": "A1_Y",
+    "12": "A1_X2",
+    "13": "A1_X1",
+    "14": "A1_X0",
+    "15": "CLR",
+    "16": "VCC"
+   }
+  },
+  {
+   "ref": "U3",
+   "part": "74x173",
+   "device": "TC74HC173AP（東芝の資料で照合。実型番は未決で、上流の cell と同じ扱い）",
+   "role": "carry（1Q）と OUT_VALID（2Q。2D は VCC に固定）",
+   "pins": {
+    "1": "GND",
+    "2": "GND",
+    "3": "O_C",
+    "4": "VALID",
+    "5": "NC",
+    "6": "NC",
+    "7": "CLK",
+    "8": "GND",
+    "9": "OUTLD_n",
+    "10": "WINH",
+    "11": "GND",
+    "12": "GND",
+    "13": "VCC",
+    "14": "C",
+    "15": "CLR",
+    "16": "VCC"
+   },
+   "nc": {
+    "5": "使わないビット（3D は GND）",
+    "6": "使わないビット（4D は GND）"
+   }
+  },
+  {
+   "ref": "U4",
+   "part": "74x02",
+   "device": "SN74HC02N",
+   "role": "carry の灯の条件（SHOW・C_n・SHOW_n・CARRY_ON）",
+   "pins": {
+    "1": "SHOW",
+    "2": "SH0_n",
+    "3": "SH1_n",
+    "4": "C_n",
+    "5": "O_C",
+    "6": "O_C",
+    "7": "GND",
+    "8": "SHOW",
+    "9": "SHOW",
+    "10": "SHOW_n",
+    "11": "C_n",
+    "12": "SHOW_n",
+    "13": "CARRY_ON",
+    "14": "VCC"
+   },
+   "datasheet": "https://www.ti.com/lit/ds/symlink/sn74hc02.pdf"
+  },
+  {
+   "ref": "R1",
+   "kind": "R",
+   "value": "1k",
+   "role": "carry の LED の電流制限",
+   "pins": {
+    "1": "CARRY_ON",
+    "2": "LA_CARRY"
+   }
+  },
+  {
+   "ref": "D1",
+   "kind": "LED",
+   "value": "carry",
+   "role": "carry の灯（H で点灯。GND 側へ流す）",
+   "pins": {
+    "1": "LA_CARRY",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "C1",
+   "kind": "C",
+   "value": "0.1u",
+   "role": "U1 のパスコン（VCC ピンの近く）",
+   "pins": {
+    "1": "VCC",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "C2",
+   "kind": "C",
+   "value": "0.1u",
+   "role": "U2 のパスコン（VCC ピンの近く）",
+   "pins": {
+    "1": "VCC",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "C3",
+   "kind": "C",
+   "value": "0.1u",
+   "role": "U3 のパスコン（VCC ピンの近く）",
+   "pins": {
+    "1": "VCC",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "C4",
+   "kind": "C",
+   "value": "0.1u",
+   "role": "U4 のパスコン（VCC ピンの近く）",
+   "pins": {
+    "1": "VCC",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "C5",
+   "kind": "CP",
+   "value": "47u/16V",
+   "role": "カードの電源の平滑（接続口の近く）",
+   "pins": {
+    "1": "VCC",
+    "2": "GND"
+   }
+  }
+ ]
+}

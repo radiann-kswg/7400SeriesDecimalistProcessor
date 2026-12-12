@@ -5,11 +5,11 @@ const validByte = byte => (byte & 7) < 5 && ((byte >> 4) & 7) < 5;
 export class X5Y2DP {
   constructor(rom) {
     if (!Array.isArray(rom) || rom.length > 16) throw new RangeError('ROM length');
-    this.rom = [...rom]; this.output=0; this.outCarry=0; this.reset();
+    this.rom = [...rom]; this.reset();
   }
-  // 出力ラッチの桁と carry はリセットで消さない（実機の電源投入直後は不定でよい）。表示の有無は outValid だけで決める
+  // 出力ラッチの桁と carry もリセットで 0 にする（hw/cards/out の 74HC173 の CLR と同じ）。表示の有無は outValid だけで決める
   reset() {
-    this.pc=0; this.a=0; this.c=0; this.outValid=0;
+    this.pc=0; this.a=0; this.c=0; this.output=0; this.outCarry=0; this.outValid=0;
     this.halted=false; this.fault=false;
   }
   // reset=true は、その一歩にリセットが重なった場合。命令（OUT を含む）より優先する
