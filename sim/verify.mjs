@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import './verify_out_stage.mjs';
 import {X5Y2DP} from './cpu.mjs';
 import {digitSlice, invalid} from '../structure/model/gates.mjs';
 import {loadCard, loadSeqCard} from './card.mjs';
