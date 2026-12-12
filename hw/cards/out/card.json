@@ -7,13 +7,14 @@
  "status": "draft",
  "notes": [
   "X5Y2DP 固有のカード。OUT 命令で A の二桁と C を取り込み、上流の表示段カード show（structure/hw/cards/show）二枚へ渡す。構成の説明は hw/README.md「OUT 専用表示段」。",
-  "74HC173 を 4 個使う。U1 が一の位、U2 が十の位、U3 が carry、U5 が OUT_VALID。4 個とも G1_n に OUTLD_n、G2_n に WINH を入れるので、取り込むのは OUTLD_n が L かつ WINH が L の立ち上がりだけ。",
-  "共通部の CLR は U5（OUT_VALID）にだけ入れる。U1〜U3 の CLR は GND に固定し、リセットでは桁と carry を消さない（Issue #1。電源投入直後の中身は不定でよく、OUT_VALID が L のあいだは表示しない）。",
+  "74HC173 を 4 個使う。U1 が一の位、U2 が十の位、U3 が carry、U5 が OUT_VALID。4 個とも G1_n に OUTLD_n、G2_n に OUT_INH を入れるので、取り込むのは OUTLD_n が L かつ WINH と CLR がともに L の立ち上がりだけ。",
+  "U6 の 1 番目の OR で OUT_INH = WINH or CLR を作る。CLR を立ち上がりの 50 ns 以上前から安定させれば、リセットと OUT が競合しても桁と carry は保持し、WINH は 1 入力ぶんだけを追加する。CLK は共通のまま。",
+  "74HC173 の CLR 端子のうち共通部の CLR をつなぐのは U5（OUT_VALID）だけ。U1〜U3 の CLR は GND に固定し、リセットでは桁と carry を消さない（Issue #1。電源投入直後の中身は不定でよく、OUT_VALID が L のあいだは表示しない）。",
   "OUT_VALID は U5 の 1D を VCC に固定して作る。最初の OUT で H になり、リセット（CLR が H）でだけ L に戻る。CLR は非同期で、クロックより優先する。",
   "O0_*・O1_* は show の S_*、VALID は両方の show の VALID へ渡す。show は check なし（AOK を LOK へ）で使い、互いの SH_n を相手の SHX_n へ入れる。",
   "SHOW = nor(SH0_n, SH1_n) は、両桁の show が点灯してよいとき（OUT_VALID が H で、二桁とも符号が有効）だけ H。carry の灯と進数の札の灯は、どちらも SHOW が H のときだけ点く。",
   "carry の灯は CARRY_ON = nor(nor(O_C, O_C), nor(SHOW, SHOW))。74HC02 の出力から抵抗と LED を GND 側へ流す（吐き出しで駆動する）。",
-  "進数の札 DEC の灯は SHOW から抵抗と LED で直接点ける。五行と日月の灯は十進の読みだけを表すので、このカードの札は DEC だけにする。HEX の札は、A〜F を表示できる表示器（7 セグメントなど）かソフトウェアの側に置く（Issue #1。sim/display.mjs の radix）。SHOW は LED のほかに U4 の入力 2 本を駆動する。",
+  "進数の札 DEC の灯は SHOW を U6 の 2 番目の OR（B は GND）で受けて DEC_ON から抵抗と LED で点ける。五行と日月の灯は十進の読みだけを表すので、このカードの札は DEC だけにする。HEX の札は、A〜F を表示できる表示器（7 セグメントなど）かソフトウェアの側に置く（Issue #1。sim/display.mjs の radix）。SHOW は U4 の入力 2 本と U6 の 1 入力を駆動する。",
   "SH0_n・SH1_n は show カードの側で 10 kΩ で VCC へ引いてある。show を付けないで動かすときは、この 2 本を VCC へつなぐ（74HC の入力は開放にしない）。",
   "74HC173 の出力制御 M_n・N_n は GND に固定する（出力は常に有効）。U3・U5 の使わない D は GND、使わない Q は開放。",
   "LED の抵抗値は VF の低い色（赤・黄・緑）を想定した 1 kΩ。色を決めたら structure/docs/ELECTRICAL.md 5 章の 2 通りに合わせて置き換える。",
@@ -60,8 +61,8 @@
  "nets": {
   "CLK": "共通クロック。立ち上がりで取り込む。入力",
   "OUTLD_n": "L で OUT の取り込みを指示する（74HC173 の G1_n）。命令の復号から。入力",
-  "WINH": "H で取り込みを止める（74HC173 の G2_n）。common カードから。入力",
-  "CLR": "H で OUT_VALID だけを 0 にする（桁と carry は消さない）。common カードから。入力",
+  "WINH": "H で取り込みを止める（common カードから U6.1 へ）。入力",
+  "CLR": "H で OUT_VALID をクリアし、桁と carry の取り込みを止める（U5.15、U6.2）。入力",
   "A0_Y": "A レジスタの一の位の陰陽（cell の Q_Y）。入力",
   "A0_X0..2": "A レジスタの一の位の余り X（cell の Q_X）。入力",
   "A1_Y": "A レジスタの十の位の陰陽。入力",
@@ -75,12 +76,14 @@
   "VALID": "OUT_VALID。H で出力ラッチの中身が有効（両方の show の VALID へ）。出力",
   "SH0_n": "一の位の show の SH_n。L で点灯してよい。入力",
   "SH1_n": "十の位の show の SH_n。L で点灯してよい。入力",
-  "SHOW": "両桁とも点灯してよいとき H（nor(SH0_n, SH1_n)）。進数の札 DEC の灯もこの線で点ける",
+  "SHOW": "両桁とも点灯してよいとき H（nor(SH0_n, SH1_n)）。U6 で DEC_ON を駆動する",
   "C_n": "O_C の反転",
   "SHOW_n": "SHOW の反転",
   "CARRY_ON": "carry の灯を点けるとき H（O_C かつ SHOW）",
   "LA_CARRY": "carry の LED のアノード（抵抗の先）",
-  "LA_DEC": "進数の札 DEC の LED のアノード（抵抗の先）"
+  "LA_DEC": "進数の札 DEC の LED のアノード（抵抗の先）",
+  "OUT_INH": "U6.3 から U1〜U3・U5 の G2_n へ。WINH または CLR が H で取り込みを止める。",
+  "DEC_ON": "U6.6 から R2 を経て DEC の灯へ。SHOW と同極性。"
  },
  "components": [
   {
@@ -98,7 +101,7 @@
     "7": "CLK",
     "8": "GND",
     "9": "OUTLD_n",
-    "10": "WINH",
+    "10": "OUT_INH",
     "11": "A0_Y",
     "12": "A0_X2",
     "13": "A0_X1",
@@ -122,7 +125,7 @@
     "7": "CLK",
     "8": "GND",
     "9": "OUTLD_n",
-    "10": "WINH",
+    "10": "OUT_INH",
     "11": "A1_Y",
     "12": "A1_X2",
     "13": "A1_X1",
@@ -146,7 +149,7 @@
     "7": "CLK",
     "8": "GND",
     "9": "OUTLD_n",
-    "10": "WINH",
+    "10": "OUT_INH",
     "11": "GND",
     "12": "GND",
     "13": "GND",
@@ -164,7 +167,7 @@
    "ref": "U4",
    "part": "74x02",
    "device": "SN74HC02N",
-   "role": "carry の灯の条件（SHOW・C_n・SHOW_n・CARRY_ON）。SHOW は進数の札 DEC の灯も点ける",
+   "role": "carry の灯の条件（SHOW・C_n・SHOW_n・CARRY_ON）。SHOW を U6 に渡す",
    "pins": {
     "1": "SHOW",
     "2": "SH0_n",
@@ -198,7 +201,7 @@
     "7": "CLK",
     "8": "GND",
     "9": "OUTLD_n",
-    "10": "WINH",
+    "10": "OUT_INH",
     "11": "GND",
     "12": "GND",
     "13": "GND",
@@ -211,6 +214,33 @@
     "5": "使わないビット（3D は GND）",
     "6": "使わないビット（4D は GND）"
    }
+  },
+  {
+   "ref": "U6",
+   "part": "74x32",
+   "device": "SN74HC32N",
+   "role": "出力ラッチの取り込み禁止と DEC の灯の負荷分離",
+   "pins": {
+    "1": "WINH",
+    "2": "CLR",
+    "3": "OUT_INH",
+    "4": "SHOW",
+    "5": "GND",
+    "6": "DEC_ON",
+    "7": "GND",
+    "8": "NC",
+    "9": "GND",
+    "10": "GND",
+    "11": "NC",
+    "12": "GND",
+    "13": "GND",
+    "14": "VCC"
+   },
+   "nc": {
+    "8": "使わないゲートの出力",
+    "11": "使わないゲートの出力"
+   },
+   "datasheet": "https://www.ti.com/lit/ds/symlink/sn74hc32.pdf"
   },
   {
    "ref": "R1",
@@ -238,7 +268,7 @@
    "value": "1k",
    "role": "進数の札 DEC の LED の電流制限",
    "pins": {
-    "1": "SHOW",
+    "1": "DEC_ON",
     "2": "LA_DEC"
    }
   },
@@ -297,6 +327,16 @@
    "kind": "C",
    "value": "0.1u",
    "role": "U5 のパスコン（VCC ピンの近く）",
+   "pins": {
+    "1": "VCC",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "C7",
+   "kind": "C",
+   "value": "0.1u",
+   "role": "U6 のパスコン（VCC ピンの近く）",
    "pins": {
     "1": "VCC",
     "2": "GND"

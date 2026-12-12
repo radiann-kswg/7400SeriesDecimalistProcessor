@@ -1,0 +1,21 @@
+{
+  "title": "out カード設計資料",
+  "subtitle": "OUT で確定した二桁・carry・OUT_VALID の保持と表示制御",
+  "status": "設計草案。IC 6 個。ERC 違反 0 件。コネクタは暫定。基板は未製作。",
+  "contents": "1 章 回路図、2 章 配線表。二桁の show との接続と時間条件は X5Y2DP 設計資料の「OUT 専用表示段」を参照。",
+  "note": "結線の正本は hw/cards/out/card.json。表示段 show は上流 BiQuinaryDecimalistStructure の資料に収録。",
+  "chapters": [
+    {
+      "num": "1",
+      "title": "回路図",
+      "schematic": "hw/cards/out/svg/out.svg",
+      "source_label": "hw/cards/out/svg/out.svg（scripts/gen_card.py の生成物）",
+      "note": "U1〜U3 と U5 がラッチ、U4 が carry 表示、U6 が取り込み禁止と DEC 表示を担当する。"
+    },
+    {
+      "num": "2",
+      "md": "hw/cards/out/WIRING.md",
+      "source_label": "hw/cards/out/WIRING.md（scripts/gen_card.py の生成物）"
+    }
+  ]
+}

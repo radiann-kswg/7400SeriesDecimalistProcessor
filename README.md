@@ -87,7 +87,7 @@ console.log(outDisplay(cpu, {radix: 'HEX'}).numeral);  // '0F'（数字と札だ
 - 符号・演算・信号規約・回路ブロックの正本は、上流 [BiQuinaryDecimalistStructure](https://github.com/radiann-kswg/BiQuinaryDecimalistStructure) の `structure/docs/ARCHITECTURE.md` と `structure/docs/ELECTRICAL.md` です。算術のモデル、月令の変換の表、2+5 線の検査は上流の関数を使い、ここでは複製しません。
 - 基底のカード（一桁ユニットの `digit`・`cell`・`common`・`check`）と、Unity・.NET・JavaScript の仮想回路の正本も上流にあります（`structure/hw/cards/`、`structure/hw/README.md`）。ここの `hw/cards/digit/`・`scripts/gen_card.py`・`hw/pinspec/` は移す前の写しで、X5Y2DP の回路の作業を再開するときに整理します。
 - IC の一次資料とピン情報は [7400SeriesCollection](https://github.com/radiann-kswg/7400SeriesCollection) を `collection/` サブモジュールとして参照します。Collection に無い型番のピン情報は `hw/pinspec/` に置きます。データシートの PDF は Git 管理外です。
-- CPU 仕様の拡張は、上流の論理ブロックを固めてから進めます。OUT 専用の表示段は上流のカード `show` を使い、CPU 側の出力ラッチは `hw/cards/out` です（[確認順と構成](hw/README.md)。波形の試験・SPICE・実機は未実施）。
+- CPU 仕様の拡張は、上流の論理ブロックを固めてから進めます。OUT 専用の表示段は上流の `show` 二桁と CPU 側の `hw/cards/out` を接続します。[負荷・切替波形と代表経路の SPICE](hw/README.md) まで確認し、基板と実機は未検証です。
 
 ### 置き場所
 

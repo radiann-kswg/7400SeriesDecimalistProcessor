@@ -6,6 +6,7 @@
 |---|---|---|
 | X5Y2DP 設計資料 | [`X5Y2DP_design.json`](X5Y2DP_design.json) | `README.md`、CPU 仕様 `docs/ARCHITECTURE.md`、`hw/README.md`、付録に閲覧用の図面の一覧 |
 | digit カード設計資料 | [`digit.json`](digit.json) | 桁スライスの位置づけ、回路図、配線表 |
+| out カード設計資料 | [`out.json`](out.json) | 出力ラッチと表示制御の回路図、配線表 |
 
 2×5 符号・演算・桁スライス・信号規約の説明と図は、上流 BiQuinaryDecimalistStructure の「Bi-Quinary 設計資料」（`structure/docs/handouts/BiQuinary_design.json`）に収める。ここの冊には載せず、章の中から上流の章を指す。
 
