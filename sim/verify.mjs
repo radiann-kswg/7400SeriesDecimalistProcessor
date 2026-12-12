@@ -147,7 +147,7 @@ for(let v=0;v<512;v++){
     const sh=code.map(c=>showOut({code:c, valid:l.outValid}).sh_n);
     const [lo, hi]=code.map((c, i)=>showOut({code:c, valid:l.outValid, shx_n:sh[1-i]}));
     n=card.settle({...inputs, SH0_n:lo.sh_n, SH1_n:hi.sh_n});
-    return {latch:l, hi:hi.lamps_n, lo:lo.lamps_n, carry:n.CARRY_ON, dec:n.SHOW, derr:1^(hi.derr_n&lo.derr_n)};
+    return {latch:l, hi:hi.lamps_n, lo:lo.lamps_n, carry:n.CARRY_ON, dec:n.DEC_ON, derr:1^(hi.derr_n&lo.derr_n)};
   };
   const same=(got, latch)=>{
     const m=outDisplay(latch);
@@ -163,9 +163,8 @@ for(let v=0;v<512;v++){
       const OUTLD_n=ctl&1, WINH=ctl>>1&1, CLR=ctl>>2;
       const card=all; Object.assign(card.state, before);
       const old=read(card.settle({...pins(a, c), OUTLD_n:1, WINH:0, CLR:0, SH0_n:1, SH1_n:1}));
-      // CLR は OUT_VALID のビットにだけ入る。桁と carry は CLR に関わらず取り込みの条件だけで決まる（リセットと OUT が重なると
-      // 取り込まれるが、OUT_VALID が 0 なので表示は空。命令単位モデルの step(true) は取り込まない。差は表示に現れない）
-      const kept=OUTLD_n||WINH ? old : {output:a, outCarry:c, outValid:1};
+      // CLR は U5 の非同期クリアと U6 の取り込み禁止に入り、桁と carry は保持される。
+      const kept=OUTLD_n||WINH||CLR ? old : {output:a, outCarry:c, outValid:1};
       const want={...kept, outValid:CLR ? 0 : kept.outValid};
       if(CLR) assert.deepEqual(outDisplay(want), EMPTY);
       same(chain(card, {...pins(a, c), OUTLD_n, WINH, CLR}, true), want);
@@ -186,7 +185,7 @@ for(let v=0;v<512;v++){
   g=chain(card, {...pins(0, 0), ...idle}, false);
   assert.deepEqual([g.hi, g.lo, g.carry, g.dec, g.derr], [BLANK, BLANK, 0, 0, 1]);
   g=chain(card, {...pins(0x8B, 1), ...idle, OUTLD_n:0, CLR:1}, true);     // リセットと OUT が重なる: リセットが勝つ
-  assert.deepEqual([g.latch, g.hi, g.lo, g.dec, g.derr], [{output:0x8B, outCarry:1, outValid:0}, BLANK, BLANK, 0, 0]);   // 表示は空のまま
+  assert.deepEqual([g.latch, g.hi, g.lo, g.dec, g.derr], [{output:0x5B, outCarry:0, outValid:0}, BLANK, BLANK, 0, 0]);   // 表示は空のまま
   card.state.U1=0xB; card.state.U2=0x8; card.state.U3=0; card.state.U5=1;
   g=chain(card, {...pins(0, 0), ...idle, CLR:1}, true);                   // 58 を表示中のリセット: 値を残して消える
   assert.deepEqual([g.latch, g.hi, g.lo, g.dec, g.derr], [{output:0x8B, outCarry:0, outValid:0}, BLANK, BLANK, 0, 0]);
