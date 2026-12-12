@@ -4,7 +4,7 @@ import {digitSlice, invalid} from '../structure/model/gates.mjs';
 import {loadCard} from './card.mjs';
 import {outDisplay, BLANK} from './display.mjs';
 import {packDigit} from '../structure/model/decimal.mjs';
-import {displayLines, getsureiLinesIn} from '../structure/model/gates.mjs';
+import {displayLines, getsureiLinesIn, showOut} from '../structure/model/gates.mjs';
 
 for (const [first, second, expected, carry] of [[0x0B,0x0A,0x18,0],[0x0C,1,0x10,0],[0xCC,1,0,1]]) {
   const m=new X5Y2DP([0x1000|first,0x2000|second,0x3000,0xF000]);
@@ -123,4 +123,16 @@ for(const tail of [[0x1000],[0x1000,0x2001],[0xF000],[0x1000,0x4000],[0x1000,0x3
   assert.throws(()=>outDisplay(latch,{rxLo:128}),RangeError);
   assert.throws(()=>outDisplay({...latch,output:256}),RangeError);
 }
-console.log('PASS: 3 programs, 7 fault paths, reset and PC wrap, digit card netlist (8192 inputs), OUT display in getsurei rows (00-99, 10000 sums, 512 latch states, 256 line faults)');
+// 上流の表示段カード show（モデルは showOut）を二桁ぶん、check なし（AOK を LOK へ）でたすきにつないだ構成が、
+// 表示段のモデルと一致する: 出力バイト 256 通り × 有効フラグ 2 値。両桁の灯、表示、表示の異常
+for(let v=0;v<512;v++){
+  const output=v&255, outValid=v>>8, code=[output>>4, output&15];
+  const sh=code.map(c=>showOut({code:c, valid:outValid}).sh_n);   // SH_n は SHX_n に依らない
+  const [hi, lo]=code.map((c, i)=>showOut({code:c, valid:outValid, shx_n:sh[1-i]}));
+  const m=outDisplay({output, outCarry:0, outValid});
+  assert.equal(hi.lamps_n, m.hi); assert.equal(lo.lamps_n, m.lo);
+  assert.equal(1^(hi.sh_n|lo.sh_n), m.show);
+  assert.equal(1^(hi.derr_n&lo.derr_n), m.displayError);
+}
+
+console.log('PASS: 3 programs, 7 fault paths, reset and PC wrap, digit card netlist (8192 inputs), OUT display in getsurei rows (00-99, 10000 sums, 512 latch states, 256 line faults, upstream show card pair in 512 states)');

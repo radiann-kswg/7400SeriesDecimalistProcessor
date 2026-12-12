@@ -87,14 +87,14 @@ console.log(outDisplay(cpu, {radix: 'HEX'}).numeral);  // '0F'（数字と札だ
 - 符号・演算・信号規約・回路ブロックの正本は、上流 [BiQuinaryDecimalistStructure](https://github.com/radiann-kswg/BiQuinaryDecimalistStructure) の `structure/docs/ARCHITECTURE.md` と `structure/docs/ELECTRICAL.md` です。算術のモデル、月令の変換の表、2+5 線の検査は上流の関数を使い、ここでは複製しません。
 - 基底のカード（一桁ユニットの `digit`・`cell`・`common`・`check`）と、Unity・.NET・JavaScript の仮想回路の正本も上流にあります（`structure/hw/cards/`、`structure/hw/README.md`）。ここの `hw/cards/digit/`・`scripts/gen_card.py`・`hw/pinspec/` は移す前の写しで、X5Y2DP の回路の作業を再開するときに整理します。
 - IC の一次資料とピン情報は [7400SeriesCollection](https://github.com/radiann-kswg/7400SeriesCollection) を `collection/` サブモジュールとして参照します。Collection に無い型番のピン情報は `hw/pinspec/` に置きます。データシートの PDF は Git 管理外です。
-- CPU 仕様の拡張は、上流の論理ブロックを固めてから進めます。OUT 専用の表示段の回路は未設計です（[確認順](hw/README.md)）。
+- CPU 仕様の拡張は、上流の論理ブロックを固めてから進めます。OUT 専用の表示段は上流のカード `show` を使い、CPU 側の出力ラッチのカードは未作成です（[確認順と構成](hw/README.md)）。
 
 ### 置き場所
 
 | 場所 | 内容 |
 | --- | --- |
 | `docs/ARCHITECTURE.md` | CPU 仕様の草案（データパス、命令、OUT の表示） |
-| `sim/` | 命令単位モデル `cpu.mjs`、表示段のモデル `display.mjs`、カードの結線の評価 `card.mjs`、照合 `verify.mjs`、表示段の構成案の試算 `out_stage_proposal.mjs`・`out_stage_led.cir` |
+| `sim/` | 命令単位モデル `cpu.mjs`、表示段のモデル `display.mjs`、カードの結線の評価 `card.mjs`、照合 `verify.mjs`、電源投入時の灯の電流の試算 `out_stage_led.cir` |
 | `hw/` | 回路の確認順、カード、ピン情報 |
 | `docs/design/images/` | 閲覧用の図面（Claude Design のキャンバスから書き出した PNG） |
 | `docs/handouts/`、`scripts/build_handout.py` | 設計資料の PDF の構成ファイルと組版 |
