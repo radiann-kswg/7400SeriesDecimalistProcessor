@@ -51,6 +51,7 @@
 | 指示・要件 | mattpocock-skills の writing-for-agents・grilling | 作業条件・正本・完了条件を結ぶ。未決の仕様は選択肢と推奨理由を添え、一問ずつ確認する |
 | 命令・論理 | mattpocock-skills の tdd、Wolfram 系 | 仕様から期待値を先に定め、誤りを検出する例と正常例を同じ入力範囲で試す |
 | 一次資料・回路 | kicad-happy の datasheets・kicad・spice | 実型番の一次資料、ピン結線、負荷と整定を照合する。KiCad MCP や解析器が使えなければ生成器と kicad-cli で接続を確認する |
+| 保存済みの基板の検査 | `$kicad-engineering` | **一時コピーで ERC・DRC を確認し、元ファイルは変更しない。** 報告先は実行ごとにプロジェクト外に新設する。回路図だけなら ERC を行い、DRC は未実施と記録する。 |
 | レビュー | mattpocock-skills の code-review | 規約と仕様を別々に照合し、再現入力と影響を添える。警告除外・期待値の変更・試験範囲の縮小も確認する |
 | 図・PDF | emil-design-eng・pdf | 組版後の頁で表の分断、信号名の改行、線や文字の判別、消灯と有効な 00 の識別を確かめる |
 | 基板・製造 | kicad-happy の jlcpcb・bom・emc | 対象基板の要件から手はんだと実装委託の範囲を決め、外形・穴径・ランド・DRC・製造データを照合する。別基板の実装条件を流用しない |
