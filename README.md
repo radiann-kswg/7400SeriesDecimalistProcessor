@@ -1,3 +1,5 @@
+<a href="https://github.com/radiann-kswg/LustrousTechnica_Instrument"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/brand/LustrousTechnica-Instrument-light.svg"><img src="docs/brand/LustrousTechnica-Instrument.svg" alt="LustrousTechnica Instrument" width="64" align="right"></picture></a>
+
 # 7400SeriesDecimalistProcessor
 
 **五行・陰陽の 2×5 符号で数える、二桁の十進 CPU「X5Y2DP」の設計案。** データを十進 00〜99 のまま持ち、4 つの命令で「置く・足す・出す・止める」を行います。出した値は、各桁を月令の五行配当（5 土・6 水・7 火・8 木・9 金）で表示します。いまは命令単位のシミュレータで動きを確かめる段階で、回路は未製作・未検証です。現行の 7400sCCP8 とは独立した設計です。
@@ -117,3 +119,5 @@ pandoc と Chrome（または Edge）が要ります。書式と組み方は [`d
 MIT License（[LICENSE](LICENSE)）。サブモジュール（`structure/`・`collection/`）はそれぞれのライセンスに従う。データシートの本文・図表は含まない。
 
 **創作ロールプレイプロンプトは、このリポジトリの MIT ライセンスの対象に含みません。** 外部またはプロジェクト設定から参照するキャラクター設定とプロンプトは、出典で示された権利者の利用条件に従います。百花繚乱研究所のキャラクターについては、[百花繚乱研究所ガイドライン](https://github.com/radiann-kswg/100BeautiesLab_CreationsDB/blob/develop/guideline.md)を参照してください。このリポジトリに置く [`SOUL.md`](SOUL.md)（「52(イツギ)」のロールプレイプロンプトの写し）は CC BY-NC 4.0 で、条件は [ROLEPLAY-LICENSE.md](ROLEPLAY-LICENSE.md) にあります。
+
+ラストラステクニカ・インストゥルメントのロゴ（[`docs/brand/`](docs/brand/README.md)）はこのリポジトリの MIT License の対象に含まず、[CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/deed.ja) で提供します。
