@@ -74,6 +74,15 @@
 4. **異常を検出できるか**　一時コピーで `g2N = Max[winh, clr]` を `g2N = winh` に変える。リセット中に取り込みを許す誤りで 2,044 組が不一致になる。最初の反例は旧状態と A が 0、C=1、OUTLD_n=WINH=0、CLR=1。保持すべき carry が 1 に変わる。正本と期待値は維持する。
 5. 同じ入力を下の結線モデルでも確認する。評価器・対象版・入力範囲・一致件数・最初の反例（入力、信号、実際値、期待値）を残す。Wolfram が使えなければ未実行の理由と代替試験の範囲を書く。
 
+### Wolfram が使えない間の代わりの MCP
+
+所有者が導入を依頼中のため、接続の有無を先に確かめ、接続済みのものだけを使う。無ければ無いと報告し、下の結線モデルで代える。`.wl` はこれらの MCP では評価できない。同じ仕様・入力範囲で検査を書き直し、Wolfram は未実行、代わりに使った道具と範囲を記録する。
+
+1. [Jupyter MCP](https://github.com/datalayer/jupyter-mcp-server): 主に使う。SymPy・SciPy・Z3 による式の検算、真理値表の総当たり、等価性の証明。
+2. [Digital MCP](https://github.com/yakupkahraman/digital-mcp): 論理回路のシミュレーション（Digital 0.31 と同じ版、Windows 対応）。
+3. [SageMath MCP](https://github.com/XBP-Europe/sagemath-mcp): 数論と代数。実行制限と検算の機能がある。Windows では Docker か WSL が要る。
+4. [ngspice MCP](https://github.com/pavlol/mcp-ngspice): アナログ回路。導入は後回しでよい。
+
 ### Node.js で結線と動作を照合する
 
 - **CPU 全体**　`node sim/verify.mjs` を実行し、全項目成功を確認する。十進加算 10,000 組、PC の折り返し、HLT の PC 保持、不正な命令での FAULT と A・C・PC・出力の更新禁止、out の結線 16,384 組を含む。例として `10CC 2001 3000 F000` は 99＋01 で有効な 00 と carry=1 を出力する。リセット後は PC・A・C が 0、出力の二桁と carry は保持し、OUT_VALID が 0 で消灯する。
