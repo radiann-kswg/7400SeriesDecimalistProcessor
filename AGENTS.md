@@ -74,6 +74,15 @@
 4. **異常を検出できるか**　一時コピーで `g2N = Max[winh, clr]` を `g2N = winh` に変える。リセット中に取り込みを許す誤りで 2,044 組が不一致になる。最初の反例は旧状態と A が 0、C=1、OUTLD_n=WINH=0、CLR=1。保持すべき carry が 1 に変わる。正本と期待値は維持する。
 5. 同じ入力を下の結線モデルでも確認する。評価器・対象版・入力範囲・一致件数・最初の反例（入力、信号、実際値、期待値）を残す。代替時も手順 3・4 の正常例と反例を同じ条件で再現し、「Wolfram 未実行」と理由、代替結果を記す。MCP も使えないときは Node.js 試験を進め、未確認範囲を残す。
 
+### Wolfram Engine と代わりの MCP
+
+所有者の PC（Halvan）では、ローカルの Wolfram Engine 15.0（公式の [AgentTools](https://github.com/WolframResearch/AgentTools) 経由）を先に使う。無料版の同時起動は 4 つまで。次の 4 つの MCP は導入済みで、検算と、Engine が満員のときやつながらないときの代わりに使う。どちらも使えない環境（クラウドなど）では、使えないと報告し、下の結線モデルで代える。`.wl` はこれらの MCP では評価できない。代わりに使うときは、同じ仕様・入力範囲で検査を書き直し、Wolfram は未実行、代わりに使った道具と範囲を記録する。
+
+1. [Jupyter MCP](https://github.com/datalayer/jupyter-mcp-server): 4 つのうち主に使う。SymPy・SciPy・Z3 による式の検算、真理値表の総当たり、等価性の証明。
+2. [Digital MCP](https://github.com/yakupkahraman/digital-mcp): 論理回路のシミュレーション（Digital 0.31 と同じ版、Windows 対応）。
+3. [SageMath MCP](https://github.com/XBP-Europe/sagemath-mcp): 数論と代数。実行制限と検算の機能がある。Docker Desktop の起動が必要。
+4. [ngspice MCP](https://github.com/pavlol/mcp-ngspice): アナログ回路。`.meas` の値は返らないので、波形から読む。
+
 ### Node.js で結線と動作を照合する
 
 - **CPU 全体**　`node sim/verify.mjs` を実行し、全項目成功を確認する。十進加算 10,000 組、PC の折り返し、HLT の PC 保持、不正な命令での FAULT と A・C・PC・出力の更新禁止、out の結線 16,384 組を含む。例として `10CC 2001 3000 F000` は 99＋01 で有効な 00 と carry=1 を出力する。リセット後は PC・A・C が 0、出力の二桁と carry は保持し、OUT_VALID が 0 で消灯する。
